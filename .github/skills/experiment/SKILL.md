@@ -15,7 +15,7 @@ Rules for every mode:
 - `-r N` also applies to RKM and RS; without it they run once. Run them in a separate call without `-r` unless the user asks for more runs.
 - Start each experiment/configuration in a new folder outside OneDrive, given with `-o`. Compatible calls may append to that folder for different datasets, algorithms or non-overlapping run ranges; never repeat a run for the same dataset and algorithm. Run folders stay local.
 - Review `run_config.txt` before sharing or tracking it: recorded arguments can contain local paths. Preserve the seed, configuration, commands and build provenance when replacing sensitive paths with documented placeholders.
-- Timings: only on the reference machine (plan D3: your personal desktop from step 8.3), nothing else running, plugged in, F-Secure scanning off; for timed Windows runs shut down WSL first. If a time looks off, repeat in alternating rounds and compare per-run minimums; background load (for example right after a build) can slow runs 2 to 5 times.
+- Timings: only on the reference machine (plan D3: your personal desktop from step 8.3), with security protections enabled, heavy applications closed and the machine plugged in; for timed Windows runs shut down WSL first. If a time looks off, repeat in alternating rounds and compare per-run minimums; background load (for example right after a build) can slow runs 2 to 5 times.
 - Datasets come from the root `data/`, `gt/` and `centroids/` folders (paired by sorted position; K from the `centroids/` file) unless the user names files. On a new machine or a fresh copy, check them first with `sha256sum -c tests/realdata-sha256.txt` from the repo root.
 
 Milestone mode (M0 to M4; plan section "Milestones"):
@@ -30,7 +30,7 @@ Milestone mode (M0 to M4; plan section "Milestones"):
 
 Before/after mode (an older commit against the current code): `git worktree add <folder outside OneDrive> <commit>`, build there with `mingw32-make`, run that build with absolute paths to the repo's `data/` and `gt/` (they are not in git), then `git worktree remove <folder>`.
 
-Final-run mode (Phase 9, from tag v2.0.1, Linux build in WSL2 per D20): the design frozen in plan step 9.1 (datasets, algorithms, run counts D1, seed). Split the runs into jobs with `--datasets` and `--first-run` (step 3.5) using the sections in plan step 9.2, run the jobs one at a time, merge them with `report` (step 3.9) and keep the summaries in `results/final`.
+Final-run mode (Phase 9, from tag v2.0.1, Linux build in WSL2 per D20): the design frozen in plan step 9.1 (datasets, algorithms, run counts D1, seed). Verify the 23 input triples and the absence of extra text files in addition to the hash check. Split the runs into jobs with `--datasets` and `--first-run` (step 3.5) using the sections in plan step 9.2, run the jobs one at a time, merge them with `report` (step 3.9) and keep the summaries in `results/final`. Use `--names` with `docs/phase9-names.txt` from the post-tag plan; copy it to the WSL run area separately from the tagged build.
 
 Other experiments (6.1b, 6.7 or the user's own):
 1. Pilot first: run each configuration once on each dataset (`-r 1`) and report the pilot times. Ask before the full run if any configuration takes long: RKM and RS on birch and worms run for hours, SKM-Global on worms too.
