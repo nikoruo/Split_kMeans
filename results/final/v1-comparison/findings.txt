@@ -1,0 +1,129 @@
+Phase 9.4 findings: final v2.0.1 results against the v1 seminar (slides 53 and 54)
+
+Methods, sources and tests are in methods.txt; every number below is in
+comparison.csv or truncation.csv. "Beyond noise" means a Holm-adjusted
+p below 0.05 (success rate: Fisher exact; mean CI and mean SSE: Welch).
+"pre-Phase-6" is the v2 code just before the Phase 6 algorithm changes
+(commit 3412ed8): v1's algorithms with the new random stream.
+
+Summary
+- 75 dataset/algorithm cells are testable (SKM-Intra, SKM-Global,
+  SKM-Local and bisecting on the 19 v1 datasets, minus birch3
+  SKM-Global). 55 agree with v1 within noise in success rate, mean CI and
+  mean SSE; 20 differ.
+- v1 against pre-Phase-6: only 2 of the 75 cells differ. One is explained
+  by v1's truncated worms_2d coordinates (item 4), the other is an
+  SSE shift of 0.0002 % (item 6). The refactor, the new random stream and
+  the Phase 2 to 5 corrections reproduce v1.
+- 18 of the 20 differences arise between pre-Phase-6 and v2.0.1, from
+  the Phase 6 algorithm corrections; M4 assigns most of them to a single
+  step. The other 2 are borderline accumulations that neither stage
+  shows alone (item 5).
+- RS matches v1's CI on all 19 datasets. RKM (v1 three runs, v2 one) and
+  RS (one run each) cannot be tested; see "Not testable".
+
+1. Bisecting KM, step 6.3: split only the chosen cluster and use the
+   tries for every split, including the first (1997 section 2.3;
+   Rantinoja 2023 section 3.2). Before 6.3, each split ran a partition
+   step over all points, so other clusters could lose points to the new
+   centroids, and the first split had no tries.
+   - Improvements (CI, success, SSE all beyond noise):
+     a2 1.00 / 0 % -> 0.00 / 100 %, SSE -10.1 % (v1: CI 1 in every run)
+     a3 1.00 / 39 % -> 0.02 / 98 %, SSE -7.5 %
+     s3 1.91 / 0 % -> 0.01 / 99 %, SSE -17.3 %
+     birch2 2.97 / 0 % -> 0.00 / 100 %, SSE -22.3 %
+     worms_64d CI 2.84 -> 1.86, SSE -0.35 % (against pre-Phase-6)
+   - Pre-Phase-6 reproduces v1 in all five (a2 1.00 / 0 %, a3 1.11 / 26 %,
+     s3 1.95 / 0 %, birch2 3.02 / 0 %, worms_64d 2.87). M4 6.3 changed
+     a3 1.01 -> 0.00, birch2 2.97 -> 0.00 and worms_64d 2.87 -> 1.84. a2
+     and s3 are not in M4; the other Phase 6 steps that touch bisecting
+     (6.5, 6.6, 6.6b with its unchanged sse default) moved no M4 bisecting
+     mean CI by more than 0.11.
+   - Worse on worms_2d: CI 6.36 -> 9.01; on the same inputs SSE +0.24 %
+     against pre-Phase-6 (6.26 there, as v1). M4 6.3: 6.30 -> 9.00 (10
+     runs). The old global step let all 35 clusters adapt after each
+     split; with local splits and only the final k-means, bisecting ends
+     farther from the ground truth on these elongated clusters. This is
+     the one set where the corrected, specified algorithm does worse.
+   - SSE only, CI unchanged: s4 +0.037 % (M4 6.3: 1.570547e13 ->
+     1.571128e13), s2 -0.002 % (not in M4), birch3 -0.99 % (M4 6.3:
+     3.866485e13 -> 3.828616e13). birch1 SSE -0.83 % against pre-Phase-6
+     is within noise against v1.
+
+2. SKM-Intra, SKM-Global and SKM-Local on worms_64d, step 6.2: apply the
+   evaluated trial split. Before 6.2, these SSE-selected variants scored
+   a trial 2-means split of each candidate cluster, then split the
+   selected cluster again with new random seeds, so the applied split was
+   not the one scored (1997 section 2.1; CBModules SplitPartition).
+   - Intra 3.65 / 0 % -> 2.44 / 5 % (CI), Global 1.72 / 16 % -> 0.16 /
+     85 %, Local 1.95 / 13 % -> 0.19 / 82 % (success and CI). SSE against
+     pre-Phase-6 on the same inputs: -0.57 %, -0.48 %, -0.87 %.
+   - Pre-Phase-6 (M0) agrees with v1 (3.41 / 2 %, 1.30 / 20 % in 10 runs,
+     2.26 / 8 %), so v1's truncated worms_64d coordinates did not matter
+     here. M4 6.2: Intra 3.41 -> 2.59, Global 1.30 -> 0.20 (10 runs),
+     Local 2.33 / 9 % -> 0.21 / 79 %. Intra also gained from 6.5 (start
+     from the dataset mean, 2.59 -> 2.17); v2.0.1 gives 2.44 with the
+     Phase 9 seed.
+
+3. SKM-Local, step 6.1: both repartition passes use the same fixed
+   centroids, and touched means and their split scores are recomputed
+   after every split (1997 section 2.4). 8.0a made the two-pass `both`
+   mode the default again.
+   - worms_2d CI 9.05 -> 8.29; SSE -0.24 % against pre-Phase-6 (9.24
+     there, as v1). M4 6.1: 9.90 -> 8.30 (10 runs); the later Local
+     changes kept 8.32 to 8.54 in 100-run M4 summaries.
+   - SSE only, CI unchanged or within noise: birch3 -0.37 % (M4 6.1:
+     3.751434e13 -> 3.738488e13, CI 12.91 -> 12.44); s4 +0.0099 % (M4
+     6.1: 1.570544e13 -> 1.570694e13; under `inward` from 6.1b it was
+     1.570477e13, and the restored `both` gave 1.570686e13 in 6.7); a2
+     +0.0011 % (+0.0013 % against pre-Phase-6; a2 is not in M4, so the
+     step is not isolated, but the size and sign match s4).
+
+4. SKM-Global on worms_2d, CI 8.08 -> 9.08, two causes (truncation.csv):
+   - v1's input: on inputs truncated to integers as v1 read them, the
+     pre-Phase-6 code gives 8.19, the same as v1 (p = 0.29; SSE p = 0.47).
+     On the original inputs it gives 8.61 (p = 6e-5 against truncated).
+   - Phase 6: 8.61 -> 9.08 while SSE falls 0.26 %. Global changed in 6.2
+     and 6.5; 6.6, 6b.3 and 8.0b changed no M4 run, and M4 did not run
+     Global on worms_2d, so the step is not isolated. Applying the
+     SSE-best split lowers SSE but not CI here: on worms_2d the lowest
+     SSE is not the closest match to the ground truth (RS and RKM also
+     end at CI 7 to 8).
+
+5. Borderline, not attributable to one stage:
+   - n2 SKM-Local CI 1.26 -> 1.08 (Holm p = 0.042): 1.21 at pre-Phase-6,
+     neither stage beyond noise. The direction matches 6.1 on birch3 and
+     worms_2d. On n2 none of the nine v2 algorithms and none of the v1 ones
+     reaches CI 0; RS ends at CI 1 with the same SSE (1653902705) in both
+     versions, so the lowest SSE found does not match the ground truth.
+   - a3 SKM-Global SSE +0.0010 % with CI 0 in every run (Holm p = 0.005):
+     neither stage beyond noise; across the Phase 6 M4 runs this mean moved
+     by about 0.0005 %.
+
+6. Before Phase 6, besides item 4: s2 SKM-Local SSE -0.00016 % with CI 0
+   in every run on both sides, a shift among nearby k-means fixed points of
+   the same partition. Its cause is not isolated: the seminar ran the May
+   2025 v1 code, which differs from v1.0.0, and the random stream changed
+   in 1.5. The Phase 6 changes add another -0.0002 %.
+
+Not testable
+- RS, one run per version: equal CI on all 19 datasets. Where CI is 0 and
+  SSE is comparable, SSE is equal or within 0.0002 %; birch3 is +0.04 %
+  at CI 13 in both. v1 ran birch3 RS with 10,000 swaps (the "rs 10K" note
+  in the seminar table; its last improvement came at swap 9653), v2 with
+  the frozen 5000.
+- RKM, v1 three runs (slides) against v2 one run: a2 0.67 -> 1, birch1
+  2 -> 3, birch2 8 -> 9, birch3 13 -> 16, dim032 1 -> 0, dim064 0.33 -> 0,
+  unbalance 1.33 -> 1, worms_2d 9 -> 8, equal elsewhere. The single v2 run
+  lies within 1 of the v1 mean except on birch3; with these run counts the
+  differences cannot be separated from run-to-run variation (D1, D19). v1
+  has no worms_64d RKM result.
+- birch3 SKM-Global: the slide's 11.73 is not reproduced by the 100 logged
+  v1 runs (CI 11 to 13, mean 12.00). An older copy of the workbook holds
+  11.72 from an earlier Global rerun, so the slide and the logs come from
+  different v1 run sets. v2.0.1 and pre-Phase-6 (M0, 10 runs) give 12.00,
+  the mean of the logged runs.
+
+No counterpart: v2's KM, SKM-Random and SKM-Global-Basic rows and the
+DIM128 to DIM1024 sets (D6); v1's PCA row (F1). Times are not compared
+(v1 times included tracking I/O and run-1 snapshots).

@@ -1,0 +1,117 @@
+Phase 9.4: re-validation of the final results against v1, 2026-11-28
+
+Question: do the final v2.0.1 results (results/final) reproduce the v1
+seminar results of 18.06.2025 (slides 53 and 54), and what explains every
+difference beyond noise? findings.txt answers it; comparison.csv and
+truncation.csv hold the numbers; compare_v1.py regenerates both.
+
+v1 sources (local only; university/ is not in git)
+- university/course/Seminaari_180625.pptx (3,948,543 bytes, SHA-256
+  a19f57eda61e4582117d877d3c5c00b7914cd56eece36e4d9cd637efe4df8534):
+  the presentation approved by the thesis supervisor. Slides 53 (average
+  CI) and 54 (success rate) are native tables; the script reads their
+  cell text. Datasets n3 and n6 are n1 (K = 3) and n2 (K = 6). The
+  slides have no g2 columns and no worms_64d RKM value.
+- university/excels/seminaari_TimeGraphs - KM.xlsx (the hyphen is an en
+  dash in the file name; 13,492,386 bytes, SHA-256
+  15996f862a1618a4ad8ecfc9346ab9f420cb6464b3663e2438b09f65d3442782):
+  the workbook behind the seminar's time graphs. One sheet per dataset
+  holds the v1 per-iteration logs (ci;iteration;sse;time) of every run of
+  Bisecting, Global, IntraCluster, LocalRepartition, RandomSwap and RKM.
+  A run starts where the iteration count stops increasing; its last row
+  gives the run's final CI and SSE. The logs hold 100 runs per split
+  algorithm and one RS and one RKM run per dataset. v1 printed SSE as an
+  integer.
+- Validation: the logged runs reproduce slides 53 and 54 exactly (to the
+  slides' two decimals and whole percents) in 67 of the 68 split-algorithm
+  cells and all 17 RS cells. The exception is birch3 SKM-Global: the
+  slide says 11.73, the logged 100 runs give 12.00. A second, older copy
+  of the workbook holds earlier SKM-Global reruns of 13 and 14 May 2025
+  (for example dim032 1.12 and 30 %, birch3 11.72) and matches neither
+  set of slides; it was not used. RKM on the slides is the mean of three
+  runs, of which the logs hold one.
+- Also checked: the seminar's SRandCI workbook (16 May 2025 copy;
+  university/excels/out/csv/seminaari_SRandCI_KM/01_Taul1.csv, which M0
+  used) differs from the slides in two cells only: A3 SKM-Local (0 and
+  100 % instead of 0.01 and 99 %) and A2 PCA (0 instead of 1). The 18 June
+  copy has the slide's PCA value. The slides were used throughout.
+
+v2 sources
+- results/final: the raw <Algo>_runs.csv files of the seven Phase 9 jobs
+  (v2.0.1, seed 20261126). The script checks every cell against
+  results/final/report/summary.csv.
+- Pre-Phase-6 code: commit 3412ed896dcd7067698652b584b4f9572a39c69d
+  (3412ed8, "6.7: fix report statistics for identical runs"), the last
+  commit before the Phase 6 algorithm changes (38d7940 consolidates 6.1
+  to 6.6b). Its algorithms are v1.0.0's with the new random stream (1.5)
+  and the Phase 2 to 5 corrections, which left the M0 main-group results
+  unchanged (M1, M2, M3a). Built in a separate clone in WSL2 Ubuntu 24.04 on
+  the desktop with `make` (gcc 13.3.0, -O3, -ffp-contract=off); binary
+  SHA-256 79969f29cfd3e63907805248da9aee8a2aad10e1ebc0d40b657799c20b3fa8cc,
+  version "2.0.0-dev (commit 3412ed8, gcc 13.3.0)". The runs are untimed.
+  Reproduction checks before use: with seed 20261119 it reproduced all
+  100 rows (run, seed, SSE, CI) of results/M0/a3/Bisecting_KM_runs.csv,
+  and runs 1 to 3 (SKM-Global 1 to 2) of bisecting in results/M4/6.3-before
+  and of SKM-Intra, SKM-Local and SKM-Global in results/M0 on birch1,
+  birch3 and worms_64d: 12 files, all rows identical.
+- prephase6/: that build, seed 20261126, 100 runs of skm-intra,
+  skm-global, skm-local and bisecting on the 16 v1 datasets other than
+  birch1, birch3 and worms_64d (19.4 min). Inputs: the Phase 9 WSL copy,
+  all 69 hashes checked with `sha256sum -c tests/realdata-sha256.txt`
+  before the run. Its dataset.txt files predate the input fingerprints
+  of 8.2j.
+- For birch1, birch3 and worms_64d the pre-Phase-6 column comes from the
+  identical earlier runs (seed 20261119): results/M0 for SKM-Intra and
+  SKM-Local (100 runs) and SKM-Global (10 runs), and results/M4/6.3-before
+  for bisecting (100 runs; 6.1 and 6.2 do not touch bisecting, and the
+  6.3-before main group matched M3a).
+- prephase6-truncated/: the same build, seed 20261126, 100 SKM-Global runs
+  on worms_2d with every coordinate of data/worms_2d.txt and
+  gt/worms_2d-gt.txt cut to its integer part, as v1 read them (v1 set the
+  Finnish LC_NUMERIC, so strtod stopped at the decimal point; all
+  coordinates are positive). The inputs were made with
+  awk '{for (i = 1; i <= NF; i++) sub(/\..*/, "", $i); print}'
+  from the hash-checked originals and kept 105,600 rows and 35 centroids;
+  SHA-256 data 88817b212ac6f4c751d3ce212062fd1513acc2d2617c13f08fc8aaa99de275c2,
+  ground truth 80c3f791c90f34ddd5cc2990450fe1bd733ded3ee2fb04b949ae2209ca996287
+  (6.7 min). They are derived data and are not kept in git.
+- run_config.txt in both folders replaces the local WSL run area with <ROOT>.
+
+Tests (compare_v1.py; Python 3 standard library)
+- Cells: datasets that v1 ran (the 17 on the slides plus g2-1-10 and
+  g2-1-20, whose v1 values come from the logs) times RKM, RS, SKM-Intra,
+  SKM-Global, SKM-Local and bisecting: 114 cells. v2's KM, SKM-Random and
+  SKM-Global-Basic rows, the DIM128 to DIM1024 sets (D6) and v1's PCA row
+  (F1) have no counterpart.
+- Three comparisons per cell: v1 against v2 (the question), v1 against
+  pre-Phase-6 and pre-Phase-6 against v2 (the attribution).
+- Measures: success rate by a two-sided Fisher exact test; mean CI and
+  mean SSE by two-sided Welch t-tests (t distribution with Welch's degrees
+  of freedom; identical constant samples give p = 1, different constant
+  samples p = 0). Against v1, v2 SSE is rounded to integers, the precision
+  of the v1 logs, and worms_2d and worms_64d SSE is left out (truncated
+  v1 inputs). The functions were checked against reference values
+  (Fisher's tea table 0.4857 and an exact-fraction recomputation; Student
+  t tail probabilities; a Welch example 0.1075; Holm).
+- A cell is tested when both sides have at least two per-run values and,
+  for slide cells, the logs reproduce the slide. RKM (v1 3 runs, v2 1)
+  and RS (1 and 1) cannot be tested, nor birch3 SKM-Global against its
+  slide value; findings.txt describes them.
+- Noise: Holm-Bonferroni within each comparison and measure (75 tests per
+  v1-v2 measure, 67 for SSE), family-wise alpha 0.05. A difference
+  "beyond noise" is a Holm-adjusted p below 0.05; comparison.csv gives
+  the raw v1-v2 p-values and all adjusted ones (diff_* columns list the
+  measures beyond noise, "none" or "untested").
+- Attribution to individual Phase 6 steps uses the tracked M4
+  before/after summaries (seed 20261119; main group s1, s4, a3,
+  unbalance, dim064, worms_2d with 10 runs, hard group birch1 to birch3
+  and worms_64d). The Phase 6 steps exist only as one consolidated commit,
+  so steps the M4 runs did not cover are not isolated.
+
+Not compared: times (v1 times included tracking I/O and run-1
+snapshots), and SSE on worms_2d and worms_64d except in truncation.csv,
+where both sides read the truncated inputs.
+
+Reproduce: from the repository root with the local v1 files in place,
+python3 results/final/v1-comparison/compare_v1.py (writes comparison.csv
+and truncation.csv). This run used WSL2 Ubuntu 24.04, Python 3.12.3.

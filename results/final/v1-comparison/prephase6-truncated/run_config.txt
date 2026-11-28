@@ -1,0 +1,20 @@
+# Split_kMeans run configuration. Every call that writes to this folder must match the lines above "calls:".
+version: 2.0.0-dev
+commit: 3412ed8
+compiler: gcc 13.3.0
+flags: gcc -DNDEBUG -std=c11 -Wall -Wextra -Wpedantic -ffp-contract=off -O3
+asserts: off (NDEBUG)
+timer: clock_gettime(CLOCK_MONOTONIC) (monotonic wall clock)
+machine: Linux 6.18.58.1-microsoft-standard-WSL2, 16 logical processors
+cpu: AMD Ryzen 7 7800X3D 8-Core Processor
+seed: 20261126
+log-level: 1
+max-iterations: until the SSE stops improving
+max-swaps: 5000
+repeats: 1000
+bisect-tries: 5
+init: random
+decimal-comma: off
+calls:
+2026-11-28 12:09:59 | split_kmeans --batch --seed 20261126 --log-level 1 --no-track --datasets worms_2d --algo skm-global -r 100 -o <ROOT>/truncated-runs
+  mode: batch; algorithms: skm-global; runs: 1 to 100 (RKM and RS: to 100); datasets: worms_2d; track-progress: off; snapshots: none; track-inner: off
