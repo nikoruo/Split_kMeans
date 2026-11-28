@@ -1,0 +1,61 @@
+Phase 9.3 final thesis experiments, 2026-11-27 to 2026-11-28
+
+The seven jobs ran serially on the reference desktop (AMD Ryzen 7
+7800X3D, 16 logical processors), with the Linux gcc release build in
+WSL2 Ubuntu 24.04. F-Secure host services were running at the start of
+each day's jobs. The build is from tag v2.0.1, commit
+e5642e1b8963408e114745401cd0672cf0114e2c, with gcc 13.3.0, -O3,
+-ffp-contract=off and -Werror. The executable SHA-256 is
+80e04854d5f32dddb3d1fe6c09c408f300033d7d4fe86dd30ce54fd086c4c865.
+Every job used that same pinned executable and the pinned input
+manifest, SHA-256
+e718e1b00b5ebff5b97ab978324b7c31411bb34bf96f728148fccea6dc451718.
+
+The 23 datasets, display order, parameters and counts are frozen in
+docs/refactor-plan.md step 9.1. The master seed was 20261126. Each of
+the seven main algorithms has runs 1 to 100 per dataset. RKM and RS
+have one run each, with 1000 repeats and up to 5000 swaps respectively.
+Runs used log level 1, progress tracking and no iteration snapshots.
+All 69 input hashes and the exact number of input text files were
+checked by the job script before each job; all hashes matched again
+after the last job.
+
+The seven folders here contain each job's dataset.txt, raw
+<Algo>_runs.csv files and run_config.txt. In the configurations,
+<ROOT> replaces only the local WSL workspace path. C-main-1-50 and
+C-main-51-100 contain the non-overlapping worms_64d run ranges. Full
+tracking logs, console logs and example solutions remain in the local
+WSL workspace, not in this summary.
+
+Each job used the same command template, with <job> replaced by the
+folder name:
+
+bash "<ROOT>/phase9-jobs.sh" <job> "<ROOT>/source/build/release/split_kmeans" "<ROOT>/source" "<ROOT>/runs"
+
+The final report was generated using all seven complete run folders:
+
+"<ROOT>/source/build/release/split_kmeans" report -o "<ROOT>/report-final" --names "<ROOT>/phase9-names.txt" "<ROOT>/runs/A-main" "<ROOT>/runs/A-baselines" "<ROOT>/runs/B-main" "<ROOT>/runs/B-baselines" "<ROOT>/runs/C-main-1-50" "<ROOT>/runs/C-main-51-100" "<ROOT>/runs/C-baselines"
+
+report/ contains the summary, CI, SSE, success and time tables, 23
+curves and the input-identity marker. RS time is retrospectively cut
+at its last SSE improvement, not an online stopping rule; its full
+swap time is in summary.csv's full_time_ms_mean. RKM time covers all
+1000 repeats. Because RKM and RS have one run per dataset, their
+success rates can only be 0% or 100% and their between-run standard
+deviations are NA. One 100-repeat RKM progress point is not ten
+independent runs. The supervisor checks for these counts and the RS
+timing rule remain open in the plan.
+
+All seven job logs record exit 0 with no errors or warnings. The
+outputs contain 16,146 run records in 214 run CSVs and 497,910 progress
+rows in 214 logs. Checks verified all expected run ranges, consistent
+derived seeds, dataset identities and K, 1000 RKM progress rows and
+the RS progress log for each dataset. The report merged 207
+dataset/algorithm rows in the prescribed order, with 23 curves.
+Its means, sample deviations, CI-derived measures, RS times, table
+values and curve endpoints were checked independently against the run
+and progress files.
+
+Job wall times, for scheduling rather than thesis comparisons:
+A-baselines 23:37; B-baselines 41:29; A-main 41:31; C-main-1-50
+1:14:30; C-baselines 1:58:04; C-main-51-100 1:19:53; B-main 2:27:23.

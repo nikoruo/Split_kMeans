@@ -1,0 +1,22 @@
+# Split_kMeans run configuration. Every call that writes to this folder must match the lines above "calls:".
+version: 2.0.1
+commit: e5642e1
+compiler: gcc 13.3.0
+flags: gcc -DNDEBUG -std=c11 -Wall -Wextra -Wpedantic -ffp-contract=off -O3 -Werror
+asserts: off (NDEBUG)
+timer: clock_gettime(CLOCK_MONOTONIC) (monotonic wall clock)
+machine: Linux 6.18.58.1-microsoft-standard-WSL2, 16 logical processors
+cpu: AMD Ryzen 7 7800X3D 8-Core Processor
+seed: 20261126
+log-level: 1
+max-iterations: until the SSE stops improving
+max-swaps: 5000
+repeats: 1000
+bisect-tries: 5
+bisect-select: sse
+init: random
+repartition: both
+decimal-comma: off
+calls:
+2026-11-27 15:08:53 | split_kmeans --batch --seed 20261126 --log-level 1 --track-progress --snapshots none --init random --repartition both --bisect-select sse --bisect-tries 5 --repeats 1000 --max-swaps 5000 --datasets a1,a2,a3,birch2,dim032,dim064,dim128,dim256,dim512,dim1024,g2-1-10,g2-1-20,n1,n2,s1,s2,s3,s4,unbalance,worms_2d --algo km,skm-random,skm-intra,skm-global,skm-global-basic,skm-local,bisecting --first-run 1 --runs 100 -o <ROOT>/runs/A-main
+  mode: batch; algorithms: km skm-random skm-intra skm-global skm-global-basic skm-local bisecting; runs: 1 to 100 (RKM and RS: to 100); datasets: a1,a2,a3,birch2,dim032,dim064,dim128,dim256,dim512,dim1024,g2-1-10,g2-1-20,n1,n2,s1,s2,s3,s4,unbalance,worms_2d; track-progress: on; snapshots: none; track-inner: off

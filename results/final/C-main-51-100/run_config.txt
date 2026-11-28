@@ -1,0 +1,22 @@
+# Split_kMeans run configuration. Every call that writes to this folder must match the lines above "calls:".
+version: 2.0.1
+commit: e5642e1
+compiler: gcc 13.3.0
+flags: gcc -DNDEBUG -std=c11 -Wall -Wextra -Wpedantic -ffp-contract=off -O3 -Werror
+asserts: off (NDEBUG)
+timer: clock_gettime(CLOCK_MONOTONIC) (monotonic wall clock)
+machine: Linux 6.18.58.1-microsoft-standard-WSL2, 16 logical processors
+cpu: AMD Ryzen 7 7800X3D 8-Core Processor
+seed: 20261126
+log-level: 1
+max-iterations: until the SSE stops improving
+max-swaps: 5000
+repeats: 1000
+bisect-tries: 5
+bisect-select: sse
+init: random
+repartition: both
+decimal-comma: off
+calls:
+2026-11-27 19:04:46 | split_kmeans --batch --seed 20261126 --log-level 1 --track-progress --snapshots none --init random --repartition both --bisect-select sse --bisect-tries 5 --repeats 1000 --max-swaps 5000 --datasets worms_64d --algo km,skm-random,skm-intra,skm-global,skm-global-basic,skm-local,bisecting --first-run 51 --runs 100 -o <ROOT>/runs/C-main-51-100
+  mode: batch; algorithms: km skm-random skm-intra skm-global skm-global-basic skm-local bisecting; runs: 51 to 100 (RKM and RS: to 100); datasets: worms_64d; track-progress: on; snapshots: none; track-inner: off
